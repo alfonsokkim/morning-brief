@@ -1,0 +1,15 @@
+# personal config (contains your Sheets webhook URL - it's a write-password to your sheet)
+config.json
+
+# scraped data and generated output
+data/
+briefings/
+shortlist.html
+active-listings.md
+full-history.md
+
+# os junk
+.DS_Store
+
+# python
+__pycache__/

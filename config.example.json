@@ -1,0 +1,15 @@
+{
+  "keyword_queries": [
+    "software intern",
+    "software engineering internship",
+    "developer intern",
+    "technology summer intern",
+    "computer science internship",
+    "machine learning intern"
+  ],
+  "location": "Australia",
+  "include_terms": "software|developer|program(?:mer|ming)|devops|\\bdata\\b|technolog|computer|machine learning|artificial intelligence|\\bAI\\b|\\bML\\b|cyber|cloud|full[ -]?stack|front[ -]?end|back[ -]?end|\\bweb\\b|\\bapp\\b|mobile|\\bIT\\b|information (?:technology|systems)|digital|coding|java|python",
+  "exclude_terms": "mechanical|electrical|civil|chemical|structural|mining|geotech|metallurg|environmental|hydraul|piping|hvac|construction|surveyor|estimat|renewable|sustainab|mechatronic|aerospace|maritime|naval|process engineer|project engineer|site engineer",
+  "sheets_webhook_url": "",
+  "email_briefing": true
+}
