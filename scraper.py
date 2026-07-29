@@ -695,5 +695,34 @@ def main():
     log(f"HTML shortlist: {HTML_PATH}")
 
 
+def send_failure_email(error_text):
+    """Best-effort crash alert through the same webhook. Re-pushes the last
+    saved data alongside it so the sheet tabs are never cleared."""
+    try:
+        history = load_history()
+        error_text = error_text.replace("—", "-").replace("–", "-")
+        email = {
+            "subject": f"Job briefing FAILED - {date.today()}",
+            "html": (
+                '<div style="font-family:-apple-system,Segoe UI,sans-serif;max-width:560px">'
+                "<h2>The morning scrape crashed</h2>"
+                "<p>No briefing was generated. Error:</p>"
+                f'<pre style="background:#f4f4f6;padding:12px;border-radius:8px;'
+                f'white-space:pre-wrap;font-size:12px">{html.escape(error_text)}</pre>'
+                "<p>Full log: data/run.log. Retry with: python3 scraper.py</p></div>"
+            ),
+        }
+        push_to_sheets(history["jobs"], email)
+    except Exception as e:
+        log(f"could not send failure email: {e}")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        import traceback
+        err = traceback.format_exc()
+        log("RUN FAILED:\n" + err)
+        send_failure_email(err[-1500:])
+        sys.exit(1)
