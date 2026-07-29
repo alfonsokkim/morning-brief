@@ -9,6 +9,7 @@ Stdlib only - no pip dependencies.
 """
 
 import html
+import http.client
 import json
 import random
 import re
@@ -112,7 +113,8 @@ def fetch(url, retries=3):
                 time.sleep(wait)
                 continue
             return e.code, ""
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (OSError, http.client.HTTPException) as e:
+            # covers URLError, timeouts, and mid-read drops like ConnectionResetError
             if attempt < retries - 1:
                 time.sleep(10)
                 continue
