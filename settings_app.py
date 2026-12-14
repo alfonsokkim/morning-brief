@@ -39,7 +39,8 @@ PRESETS = {
             r"mechanical|electrical|civil|chemical|structural|mining|geotech|metallurg|"
             r"environmental|hydraul|piping|hvac|construction|surveyor|estimat|renewable|"
             r"sustainab|mechatronic|aerospace|maritime|naval|process engineer|"
-            r"project engineer|site engineer"
+            r"project engineer|site engineer|\bsales\b|business development|"
+            r"account (?:executive|manager)|marketing|customer success|recruiter"
         ),
     },
     "Mechanical": {

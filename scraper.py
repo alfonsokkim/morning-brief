@@ -52,7 +52,8 @@ BASE_DEFAULTS = {
         r"mechanical|electrical|civil|chemical|structural|mining|geotech|metallurg|"
         r"environmental|hydraul|piping|hvac|construction|surveyor|estimat|renewable|"
         r"sustainab|mechatronic|aerospace|maritime|naval|process engineer|"
-        r"project engineer|site engineer"
+        r"project engineer|site engineer|\bsales\b|business development|"
+        r"account (?:executive|manager)|marketing|customer success|recruiter"
     ),
     # Company filter: listings whose company name matches are dropped. Aimed at
     # recruitment agencies and anonymous postings. Empty = keep every company.
@@ -62,7 +63,8 @@ BASE_DEFAULTS = {
         r"hudson (?:global|recruitment|rpo)|adecco|manpower|chandler macleod|"
         r"peoplebank|finite (?:it|recruitment)|davidson (?:recruitment|wa)|"
         r"talent ?international|\bgreythorn\b|\blorien\b|hamilton james|"
-        r"confidential|stealth|undisclosed|^\(unknown company\)$"
+        r"confidential|stealth|undisclosed|^\(unknown company\)$|"
+        r"alignerr|outlier|data ?annotation|mercor|\bturing\b|remotasks"
     ),
     # Red flags: checked against the full job description once it is fetched.
     # A match drops the listing. Empty = no description check.
