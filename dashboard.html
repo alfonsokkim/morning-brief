@@ -177,7 +177,10 @@ function showNew(id) {
     <div class="note info">Not drafted yet. Drafting has Aside open the form, read every question and write answers. Nothing is submitted.</div>`;
 }
 async function showApp(id) {
-  detail = await (await api("/api/app/" + id)).json();
+  const res = await api("/api/app/" + id);
+  if (!res.ok) { detail = null; sel = null; history.replaceState(null, "", "#"); renderList();
+    $("main").innerHTML = `<div class="empty">That listing isn't tracked any more.</div>`; return; }
+  detail = await res.json();
   const a = detail, qs = a.questions || [];
   const needs = qs.filter(q => q.needs_input).length;
   const canSubmit = ["drafted", "submit_failed"].includes(a.status);
