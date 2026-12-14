@@ -1,3 +1,6 @@
+# everything personal: profile, resume, application logins, applications db
+private/
+
 # personal config (contains your Sheets webhook URL - it's a write-password to your sheet)
 config.json
 

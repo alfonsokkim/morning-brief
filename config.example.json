@@ -5,11 +5,21 @@
     "developer intern",
     "technology summer intern",
     "computer science internship",
-    "machine learning intern"
+    "machine learning intern",
+    "graduate software engineer",
+    "graduate developer",
+    "technology graduate program",
+    "junior software engineer"
   ],
   "location": "Australia",
   "include_terms": "software|developer|program(?:mer|ming)|devops|\\bdata\\b|technolog|computer|machine learning|artificial intelligence|\\bAI\\b|\\bML\\b|cyber|cloud|full[ -]?stack|front[ -]?end|back[ -]?end|\\bweb\\b|\\bapp\\b|mobile|\\bIT\\b|information (?:technology|systems)|digital|coding|java|python",
   "exclude_terms": "mechanical|electrical|civil|chemical|structural|mining|geotech|metallurg|environmental|hydraul|piping|hvac|construction|surveyor|estimat|renewable|sustainab|mechatronic|aerospace|maritime|naval|process engineer|project engineer|site engineer",
+  "exclude_companies": "recruit|staffing|talent|\\bpeople\\b|personnel|workforce|placement|\\bhays\\b|randstad|robert half|michael page|page personnel|hudson (?:global|recruitment|rpo)|adecco|manpower|chandler macleod|peoplebank|finite (?:it|recruitment)|davidson (?:recruitment|wa)|talent ?international|\\bgreythorn\\b|\\blorien\\b|hamilton james|confidential|stealth|undisclosed|^\\(unknown company\\)$",
+  "red_flag_terms": "\\bunpaid\\b|commission[- ]only|commission based|equity[- ]only|volunteer (?:role|position|internship)|no salary|without pay|training fee|course fee|pay (?:a|the) (?:fee|deposit)|placement fee|6 days a week|six days a week|guaranteed (?:job|placement)|internship program fee",
+  "exclude_levels": "\\bsenior\\b|\\bsr\\.?\\b|\\blead\\b|\\bprincipal\\b|\\bstaff\\b|\\bmanager\\b|\\bhead of\\b|\\bdirector\\b|\\barchitect\\b|\\bmid[- ]level\\b|\\bexperienced\\b",
   "sheets_webhook_url": "",
-  "email_briefing": true
+  "email_briefing": true,
+  "auto_draft": false,
+  "auto_draft_limit": 10,
+  "check_email": false
 }

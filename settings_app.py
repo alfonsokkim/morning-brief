@@ -26,6 +26,8 @@ PRESETS = {
             "software intern", "software engineering internship",
             "developer intern", "technology summer intern",
             "computer science internship", "machine learning intern",
+            "graduate software engineer", "graduate developer",
+            "technology graduate program", "junior software engineer",
         ],
         "include_terms": (
             r"software|developer|program(?:mer|ming)|devops|\bdata\b|technolog|computer|"
@@ -151,6 +153,15 @@ PAGE = """<!DOCTYPE html>
   <label>Always drop titles matching <small>(regex)</small></label>
   <textarea id="exclude" rows="3"></textarea>
 
+  <label>Drop companies matching <small>(regex on company name, e.g. recruiters; empty = keep all)</small></label>
+  <textarea id="companies" rows="3"></textarea>
+
+  <label>Drop listings whose description mentions <small>(regex red flags; empty = no check)</small></label>
+  <textarea id="redflags" rows="3"></textarea>
+
+  <label>Drop seniority levels in the title <small>(regex; empty = keep all levels)</small></label>
+  <textarea id="levels" rows="2"></textarea>
+
   <label>Google Sheets webhook URL <small>(empty = no sheet sync)</small></label>
   <input id="sheets">
 
@@ -180,6 +191,9 @@ function fill(cfg) {
   if ("location" in cfg) $("location").value = cfg.location;
   $("include").value = cfg.include_terms;
   $("exclude").value = cfg.exclude_terms;
+  if ("exclude_companies" in cfg) $("companies").value = cfg.exclude_companies;
+  if ("red_flag_terms" in cfg) $("redflags").value = cfg.red_flag_terms;
+  if ("exclude_levels" in cfg) $("levels").value = cfg.exclude_levels;
   if ("sheets_webhook_url" in cfg) $("sheets").value = cfg.sheets_webhook_url;
   if ("email_briefing" in cfg) $("emailchk").checked = cfg.email_briefing !== false;
 }
@@ -193,6 +207,9 @@ async function save(run) {
     location: $("location").value.trim(),
     include_terms: $("include").value.trim(),
     exclude_terms: $("exclude").value.trim(),
+    exclude_companies: $("companies").value.trim(),
+    red_flag_terms: $("redflags").value.trim(),
+    exclude_levels: $("levels").value.trim(),
     sheets_webhook_url: $("sheets").value.trim(),
     email_briefing: $("emailchk").checked,
   };
@@ -211,7 +228,8 @@ async function quit() {
 
 
 def load_config():
-    cfg = dict(PRESETS["Software / Tech"], location="Australia", sheets_webhook_url="")
+    from scraper import BASE_DEFAULTS  # one source of truth for defaults
+    cfg = dict(BASE_DEFAULTS)
     if CONFIG_PATH.exists():
         cfg.update(json.loads(CONFIG_PATH.read_text()))
     return cfg
@@ -242,6 +260,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         length = int(self.headers.get("Content-Length", 0))
         cfg = json.loads(self.rfile.read(length))
+        # keep keys this page doesn't edit (e.g. the applier settings)
+        current = json.loads(CONFIG_PATH.read_text()) if CONFIG_PATH.exists() else {}
+        cfg = {**current, **cfg}
         CONFIG_PATH.write_text(json.dumps(cfg, indent=2) + "\n")
         if self.path == "/save-run":
             with open(BASE / "data" / "run.log", "a") as logf:

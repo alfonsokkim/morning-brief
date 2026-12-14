@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Applications</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --border: #e3e6ec; --soft: #eef0f4;
+    --ink: #16213a; --ink-2: #47536b; --muted: #8a94a6;
+    --accent: #2f4b9e; --accent-ink: #ffffff;
+    --warn: #9a5b00; --warn-bg: #fff4e0; --bad: #a3242f; --bad-bg: #fdecee;
+    --ok: #1e6b43; --ok-bg: #e5f4ec; --info-bg: #e9eefb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10141b; --card: #181e28; --border: #2a3240; --soft: #202838;
+      --ink: #e8ebf2; --ink-2: #aab3c5; --muted: #77808f;
+      --accent: #8ea6ff; --accent-ink: #10141b;
+      --warn: #f0b860; --warn-bg: #3a2c12; --bad: #ff8f98; --bad-bg: #3b1a1f;
+      --ok: #7fd0a2; --ok-bg: #16301f; --info-bg: #1d2742;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--ink);
+         font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  button { font: inherit; cursor: pointer; border-radius: 7px; padding: 7px 13px;
+           border: 1px solid var(--border); background: var(--card); color: var(--ink); }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  input, textarea, select { font: inherit; color: var(--ink); background: var(--card);
+           border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; width: 100%; }
+  textarea { resize: vertical; line-height: 1.5; }
+  a { color: var(--accent); }
+
+  .top { display: flex; align-items: center; gap: 14px; padding: 12px 18px;
+         border-bottom: 1px solid var(--border); background: var(--card); }
+  .top h1 { font-size: 17px; letter-spacing: -.01em; }
+  .top .grow { flex: 1; }
+  .top .meta { color: var(--muted); font-size: 12.5px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
+
+  .layout { display: grid; grid-template-columns: 360px 1fr; height: calc(100% - 55px); }
+  .side { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 12px 6px; }
+  .tab { padding: 4px 10px; border-radius: 999px; font-size: 12.5px; border: 1px solid transparent; background: none; color: var(--ink-2); }
+  .tab.on { background: var(--soft); color: var(--ink); border-color: var(--border); font-weight: 600; }
+  .tab .n { color: var(--muted); font-weight: 400; margin-left: 3px; }
+  .search { padding: 4px 12px 10px; }
+  .list { overflow-y: auto; flex: 1; }
+  .row { padding: 10px 14px; border-top: 1px solid var(--border); cursor: pointer; }
+  .row:hover { background: var(--soft); }
+  .row.on { background: var(--info-bg); }
+  .row .t { font-weight: 600; }
+  .row .c { color: var(--ink-2); font-size: 13px; }
+  .row .b { margin-top: 4px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .empty { padding: 30px 16px; color: var(--muted); text-align: center; }
+
+  .badge { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--soft); color: var(--ink-2); white-space: nowrap; }
+  .s-drafted, .s-submit_queued { background: var(--info-bg); color: var(--accent); }
+  .s-queued, .s-drafting, .s-submitting { background: var(--soft); color: var(--ink-2); }
+  .s-applied, .s-assessment, .s-interview, .s-offer { background: var(--ok-bg); color: var(--ok); }
+  .s-draft_failed, .s-submit_failed, .s-rejected { background: var(--bad-bg); color: var(--bad); }
+  .s-closed, .s-skipped { background: var(--soft); color: var(--muted); }
+  .needs { background: var(--warn-bg); color: var(--warn); }
+
+  .main { overflow-y: auto; padding: 22px 28px 60px; min-height: 0; }
+  .main .inner { max-width: 820px; }
+  .hd h2 { font-size: 22px; letter-spacing: -.015em; }
+  .hd .co { color: var(--ink-2); font-size: 15px; margin-top: 2px; }
+  .hd .links { margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+  .actions select { width: auto; }
+  .note { border-radius: 9px; padding: 10px 13px; margin: 10px 0; font-size: 13.5px; white-space: pre-wrap; }
+  .note.warn { background: var(--warn-bg); color: var(--warn); }
+  .note.bad { background: var(--bad-bg); color: var(--bad); }
+  .note.info { background: var(--info-bg); }
+
+  .q { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; margin: 10px 0; }
+  .q.flag { border-color: var(--warn); }
+  .q .ql { font-weight: 600; margin-bottom: 7px; display: flex; gap: 8px; align-items: baseline; }
+  .q .ql .req { color: var(--bad); }
+  .q .ql .grow { flex: 1; }
+  .q .qn { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .q .saved { color: var(--ok); font-size: 12px; font-weight: 400; }
+  .q .edited { font-size: 11.5px; color: var(--accent); font-weight: 400; }
+  h3 { font-size: 14px; margin: 26px 0 8px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; font-size: 12px; }
+  .ev { font-size: 13px; padding: 6px 0; border-top: 1px solid var(--border); display: flex; gap: 12px; }
+  .ev .w { color: var(--muted); width: 128px; flex: none; }
+
+  .prof label { display: block; font-weight: 600; margin: 18px 0 6px; }
+  .prof label small { font-weight: 400; color: var(--muted); }
+  .prof textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chk { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+  .chk input { width: auto; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Applications</h1>
+  <span class="meta" id="worker"></span>
+  <span class="grow"></span>
+  <span class="meta" id="mail"></span>
+  <button onclick="checkEmail()">Check inbox now</button>
+  <button onclick="openProfile()">Profile &amp; settings</button>
+</div>
+<div class="layout">
+  <div class="side">
+    <div class="tabs" id="tabs"></div>
+    <div class="search"><input id="q" type="search" placeholder="Search company or role" oninput="renderList()"></div>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="main"><div class="inner" id="main"><div class="empty">Pick a listing on the left.</div></div></div>
+</div>
+<script>
+const TABS = [
+  ["review", "To review", ["drafted", "draft_failed", "submit_failed"]],
+  ["working", "In progress", ["queued", "drafting", "submit_queued", "submitting"]],
+  ["applied", "Applied", ["applied", "assessment", "interview", "offer"]],
+  ["closed", "Closed", ["rejected", "closed", "skipped"]],
+  ["new", "Not drafted", null],
+];
+const LABEL = {queued: "queued", drafting: "drafting…", drafted: "drafted", draft_failed: "draft failed",
+  submit_queued: "submit queued", submitting: "submitting…", applied: "applied", submit_failed: "submit failed",
+  assessment: "assessment", interview: "interview", offer: "offer", rejected: "rejected",
+  closed: "closed", skipped: "skipped", new: "not drafted"};
+let S = {apps: [], new: []}, tab = "review", sel = null, detail = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = (path, body) => fetch(path, body === undefined ? {} :
+  {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+
+async function load() {
+  S = await (await api("/api/state")).json();
+  $("worker").innerHTML = `<span class="dot ${S.worker ? "on" : ""}"></span>${S.worker ? "Aside is working" : "Idle"}`;
+  $("mail").textContent = S.last_email_check ? `Inbox checked ${S.last_email_check}` : "Inbox not checked yet";
+  renderTabs(); renderList();
+  if (sel && detail && !editing()) {
+    const a = S.apps.find(x => x.id === sel);
+    if (a && a.updated_at !== detail.updated_at) showApp(sel);
+  }
+}
+function inTab(t) {
+  const def = TABS.find(x => x[0] === t);
+  return def[2] ? S.apps.filter(a => def[2].includes(a.status)) : S.new.map(j => ({...j, status: "new"}));
+}
+function renderTabs() {
+  $("tabs").innerHTML = TABS.map(([k, label]) =>
+    `<button class="tab ${k === tab ? "on" : ""}" onclick="tab='${k}';renderTabs();renderList()">${label}<span class="n">${inTab(k).length}</span></button>`).join("");
+}
+function renderList() {
+  const q = $("q").value.toLowerCase();
+  const rows = inTab(tab).filter(a => !q || (a.company + " " + a.title).toLowerCase().includes(q));
+  $("list").innerHTML = rows.length ? rows.map(a => `
+    <div class="row ${a.id === sel ? "on" : ""}" onclick="pick('${a.id}', ${a.status === "new"})">
+      <div class="t">${esc(a.company)}</div>
+      <div class="c">${esc(a.title)}</div>
+      <div class="b"><span class="badge s-${a.status}">${LABEL[a.status] || a.status}</span>
+        ${a.n_needs ? `<span class="badge needs">${a.n_needs} need${a.n_needs > 1 ? "" : "s"} you</span>` : ""}
+        <span class="c" style="font-size:12px">${esc(a.location || "")}</span></div>
+    </div>`).join("") : `<div class="empty">Nothing here.</div>`;
+}
+function pick(id, isNew) {
+  sel = id; renderList();
+  history.replaceState(null, "", isNew ? "#" : "#" + id);
+  if (isNew) showNew(id); else showApp(id);
+}
+function showNew(id) {
+  const j = S.new.find(x => x.id === id); detail = null;
+  $("main").innerHTML = `<div class="hd"><h2>${esc(j.title)}</h2><div class="co">${esc(j.company)}</div>
+    <div class="links"><span>${esc(j.location)}</span><span>posted ${esc(j.posted)}</span><a href="${esc(j.url)}" target="_blank">Listing</a></div></div>
+    <div class="actions"><button class="primary" onclick="act('${id}','draft')">Draft this application</button></div>
+    <div class="note info">Not drafted yet. Drafting has Aside open the form, read every question and write answers. Nothing is submitted.</div>`;
+}
+async function showApp(id) {
+  detail = await (await api("/api/app/" + id)).json();
+  const a = detail, qs = a.questions || [];
+  const needs = qs.filter(q => q.needs_input).length;
+  const canSubmit = ["drafted", "submit_failed"].includes(a.status);
+  const statuses = ["drafted", "applied", "assessment", "interview", "offer", "rejected", "skipped", "closed"];
+  $("main").innerHTML = `
+    <div class="hd"><h2>${esc(a.title)}</h2><div class="co">${esc(a.company)}</div>
+      <div class="links"><span class="badge s-${a.status}">${LABEL[a.status] || a.status}</span>
+        <span>${esc(a.location)}</span>${a.posted ? `<span>posted ${esc(a.posted)}</span>` : ""}
+        <a href="${esc(a.url)}" target="_blank">Listing</a>
+        ${a.apply_url ? `<a href="${esc(a.apply_url)}" target="_blank">Application form</a>` : ""}
+        ${a.ats ? `<span>${esc(a.ats)}${a.account ? " · account " + esc(a.account) : ""}</span>` : ""}</div></div>
+    <div class="actions">
+      ${canSubmit ? `<button class="primary" onclick="submitApp('${a.id}')">Submit application</button>` : ""}
+      ${["drafted", "draft_failed", "submit_failed", "closed", "skipped"].includes(a.status) ? `<button onclick="act('${a.id}','draft')">Redraft</button>` : ""}
+      <select onchange="setStatus('${a.id}', this.value)"><option value="">Set status…</option>
+        ${statuses.map(s => `<option value="${s}">${LABEL[s]}</option>`).join("")}</select>
+    </div>
+    ${a.error ? `<div class="note bad">${esc(a.error)}</div>` : ""}
+    ${needs ? `<div class="note warn">${needs} question${needs > 1 ? "s" : ""} need${needs > 1 ? "" : "s"} your input (highlighted). Anything you fill in is remembered for future forms.</div>` : ""}
+    ${a.notes ? `<div class="note info">${esc(a.notes)}</div>` : ""}
+    ${a.confirmation ? `<div class="note info">Confirmation: ${esc(a.confirmation)}</div>` : ""}
+    ${qs.length ? `<h3>Questions and answers</h3>` + qs.map(qBox).join("") : ""}
+    <h3>Timeline</h3>
+    ${(a.events || []).map(e => `<div class="ev"><span class="w">${esc(e.at.replace("T", " ").slice(0, 16))}</span><span>${esc(e.text)}</span></div>`).join("") || `<div class="empty">No events.</div>`}`;
+  document.querySelectorAll("textarea[data-auto]").forEach(autosize);
+}
+function qBox(q) {
+  const edited = q.answer !== q.draft_answer;
+  let field;
+  if (q.options.length && ["select", "radio"].includes(q.qtype)) {
+    field = `<select data-q="${q.id}" onchange="saveAns(this)"><option value=""></option>${q.options.map(o =>
+      `<option ${o === q.answer ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  } else {
+    const long = q.qtype === "textarea" || (q.answer || "").length > 80;
+    field = long
+      ? `<textarea data-auto data-q="${q.id}" rows="3" oninput="autosize(this);dirty(this)" onblur="saveAns(this)">${esc(q.answer)}</textarea>`
+      : `<input data-q="${q.id}" value="${esc(q.answer)}" oninput="dirty(this)" onblur="saveAns(this)">`;
+  }
+  const opts = q.options.length && q.qtype === "checkbox" ? `<div class="qn">Options: ${q.options.map(esc).join("; ")}</div>` : "";
+  return `<div class="q ${q.needs_input ? "flag" : ""}" id="q${q.id}">
+    <div class="ql"><span class="grow">${esc(q.question)}${q.required ? ` <span class="req">*</span>` : ""}</span>
+      ${edited ? `<span class="edited">edited</span>` : ""}<span class="saved" id="sv${q.id}"></span></div>
+    ${field}${opts}${q.note ? `<div class="qn">${esc(q.note)}</div>` : ""}</div>`;
+}
+function autosize(t) { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }
+function dirty(el) { el.dataset.dirty = "1"; $("sv" + el.dataset.q).textContent = ""; }
+function editing() { return !!document.querySelector("[data-dirty='1']") || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) && document.activeElement.dataset.q; }
+async function saveAns(el) {
+  if (el.tagName !== "SELECT" && el.dataset.dirty !== "1") return;
+  delete el.dataset.dirty;
+  const r = await api(`/api/app/${sel}/answer`, {qid: +el.dataset.q, answer: el.value});
+  $("sv" + el.dataset.q).textContent = r.ok ? "Saved" : "Not saved";
+  const q = detail.questions.find(x => x.id === +el.dataset.q);
+  if (q) { q.answer = el.value; }
+  const box = $("q" + el.dataset.q);
+  if (box && q && q.required && el.value.trim()) box.classList.remove("flag");
+}
+async function act(id, action) {
+  await api(`/api/app/${id}/${action}`, {});
+  await load();
+  const a = S.apps.find(x => x.id === id);
+  if (a) { tab = "working"; renderTabs(); renderList(); showApp(id); }
+}
+async function submitApp(id) {
+  document.querySelectorAll("[data-dirty='1']").forEach(saveAns);
+  if (!confirmBox("Submit this application? Aside will sign in, fill in these answers and press submit.")) return;
+  let r = await api(`/api/app/${id}/submit`, {});
+  if (r.status === 409) {
+    const m = (await r.json()).missing;
+    if (!confirmBox("These required questions are empty:\n\n" + m.join("\n") + "\n\nSubmit anyway?")) return;
+    r = await api(`/api/app/${id}/submit`, {force: true});
+  }
+  await load(); showApp(id);
+}
+function confirmBox(msg) { return window.confirm(msg); }
+async function setStatus(id, st) { if (!st) return; await api(`/api/app/${id}/status`, {status: st}); await load(); showApp(id); }
+async function checkEmail() { await api("/api/check-email", {}); load(); }
+
+async function openProfile() {
+  sel = null; detail = null; renderList();
+  history.replaceState(null, "", "#profile");
+  const p = await (await api("/api/profile")).json();
+  const st = S.settings;
+  $("main").innerHTML = `<div class="prof">
+    <div class="hd"><h2>Profile &amp; settings</h2><div class="co">Stored in private/ on this Mac only. The drafting agent uses only what's written here.</div></div>
+    <h3>Automation</h3>
+    <div class="chk"><input type="checkbox" id="s_auto" ${st.auto_draft ? "checked" : ""}><span>Draft the top</span>
+      <input id="s_lim" type="number" min="0" max="50" value="${st.auto_draft_limit}" style="width:70px"><span>new listings after each morning scrape</span></div>
+    <div class="chk"><input type="checkbox" id="s_mail" ${st.check_email ? "checked" : ""}><span>Check my inbox for application updates after each scrape</span></div>
+    <label>Aside account <small>(which signed-in Aside account drives the browser, e.g. u3)</small></label>
+    <input id="s_acct" value="${esc(st.aside_account)}">
+    <h3>Application account</h3>
+    <div class="grid2"><div><label>Email</label><input id="a_email" value="${esc(p.account.email)}"></div>
+      <div><label>Password <small>(used to create and sign in to job site accounts)</small></label><input id="a_pw" value="${esc(p.account.password)}"></div></div>
+    <div class="qn" style="margin-top:6px;color:var(--muted)">Resume: ${p.resume ? "private/resume.pdf" : "missing, put it at private/resume.pdf"}</div>
+    <label>Profile <small>(facts: contact, work rights, education, experience, standard answers)</small></label>
+    <textarea id="p_profile" rows="18">${esc(p.profile)}</textarea>
+    <label>What I'm looking for</label>
+    <textarea id="p_prefs" rows="8">${esc(p.preferences)}</textarea>
+    <label>Voice profile <small>(updates itself from your edits${S.pending_edits ? `; ${S.pending_edits} edit${S.pending_edits > 1 ? "s" : ""} not folded in yet` : ""})</small></label>
+    <textarea id="p_voice" rows="14">${esc(p.voice)}</textarea>
+    <label>Remembered answers <small>(JSON, question to answer; filled in from your edits)</small></label>
+    <textarea id="p_known" rows="8">${esc(JSON.stringify(p.known, null, 2))}</textarea>
+    <div class="actions"><button class="primary" onclick="saveProfile()">Save</button>
+      <button onclick="foldVoice(this)">Update voice from edits now</button><span id="psave" class="meta"></span></div></div>`;
+}
+async function saveProfile() {
+  let known;
+  try { known = JSON.parse($("p_known").value || "{}"); } catch { $("psave").textContent = "Remembered answers isn't valid JSON"; return; }
+  await api("/api/profile", {profile: $("p_profile").value, preferences: $("p_prefs").value, voice: $("p_voice").value,
+    account: {email: $("a_email").value.trim(), password: $("a_pw").value}, known});
+  await api("/api/settings", {auto_draft: $("s_auto").checked, auto_draft_limit: +$("s_lim").value,
+    check_email: $("s_mail").checked, aside_account: $("s_acct").value.trim()});
+  $("psave").textContent = "Saved"; load();
+}
+async function foldVoice(b) {
+  b.disabled = true; b.textContent = "Updating…";
+  const r = await (await api("/api/fold-voice", {})).json();
+  b.disabled = false; b.textContent = "Update voice from edits now";
+  if (r.updated) openProfile(); else $("psave").textContent = "No new edits to learn from";
+}
+function route() {
+  const h = location.hash.slice(1);
+  if (h === "profile") openProfile();
+  else if (h) { sel = h; renderList(); showApp(h); }
+}
+load().then(route); setInterval(load, 6000);
+</script>
+</body>
+</html>

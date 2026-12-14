@@ -48,6 +48,12 @@ settings page:
   Titles matching *exclude* are dropped; generic titles ("Engineering Intern")
   are kept only if the title or fetched description matches *include*.
   Changing these self-cleans the saved history on the next run.
+- **Drop companies matching** - regex on the company name. The default drops
+  recruitment agencies and anonymous ("Confidential", "Stealth") postings.
+- **Red flags** - regex checked against the full job description once it is
+  fetched: unpaid, commission-only, equity-only, training fees and so on.
+- **Seniority levels** - regex on the title so graduate and junior searches
+  don't pull in senior, lead or manager roles.
 - **Google Sheets webhook URL + email toggle** - see below.
 
 Settings live in `config.json` (gitignored - your webhook URL is effectively a
@@ -91,6 +97,37 @@ other tabs are untouched. Rewrites reset any manual sorting in those two tabs,
 so build custom views in your own tab, e.g.
 `=FILTER(SORT('active listings'!A2:K, 7, FALSE), 'active listings'!C2:C="NSW")`.
 
+## Application drafting and dashboard (optional)
+
+Morning Brief can also draft your applications. It uses
+[Aside](https://aside.com), an AI browser that drives your own signed-in
+browser, through its `aside` CLI.
+
+1. `python3 applier.py init` creates `private/` (gitignored) with a profile,
+   preferences and voice profile to fill in, and an application account with
+   a generated password. Put your resume at `private/resume.pdf`.
+2. Open the dashboard: `python3 dashboard.py` (or `Dashboard.command`;
+   `install.sh` also keeps it running at http://localhost:8766). Under
+   **Profile & settings**, set your Aside account, application email, and turn
+   on drafting and inbox checks.
+
+After each morning scrape, an Aside agent opens the application form for each
+of the top new listings, creates an account on the job site if it needs one,
+reads every question and drafts an answer from your profile. It never submits
+at this stage. The questions and answers are stored locally, so it doesn't
+matter if the site logs you out before you look.
+
+In the dashboard you review each draft, edit answers in place and press
+**Submit application**. A new Aside agent signs in, fills in your approved
+answers, uploads your resume and submits, and the listing moves to Applied.
+Each run also scans your inbox for updates from those companies (received,
+assessment, interview, offer, rejected) and moves each application along.
+
+It learns from you: facts you fill in are remembered for future forms, and
+rewritten free-text answers are folded into `private/voice.md` (using the
+`claude` CLI) so later drafts sound more like you. Drafts only use facts in
+your profile; anything missing is flagged for you instead of guessed.
+
 ## Output files
 
 - `briefings/YYYY-MM-DD.md` - the morning briefing
@@ -106,8 +143,8 @@ so build custom views in your own tab, e.g.
   `scraper.py`), with 2-4s delays between requests and backoff on rate limits.
 - Dedup is by the board's numeric job posting ID.
 - "Promisingness" ranking for the email is the `score()` function in
-  `scraper.py`: freshness, posting recency, state priority, internship level,
-  and title relevance. Tweak the weights to taste.
+  `scraper.py`: freshness, posting recency, state priority, internship or
+  graduate level, and title relevance. Tweak the weights to taste.
 - The endpoints are unofficial and scraping is against the site's terms of
   service; this tool is for personal use, one run per day. The site can change
   its HTML at any time, which may require updating the regexes in `scraper.py`.

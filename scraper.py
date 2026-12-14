@@ -33,6 +33,10 @@ BASE_DEFAULTS = {
         "technology summer intern",
         "computer science internship",
         "machine learning intern",
+        "graduate software engineer",
+        "graduate developer",
+        "technology graduate program",
+        "junior software engineer",
     ],
     "location": "Australia",  # empty means no location filter
     # Discipline filter. Titles matching exclude_terms are dropped outright;
@@ -50,8 +54,36 @@ BASE_DEFAULTS = {
         r"sustainab|mechatronic|aerospace|maritime|naval|process engineer|"
         r"project engineer|site engineer"
     ),
+    # Company filter: listings whose company name matches are dropped. Aimed at
+    # recruitment agencies and anonymous postings. Empty = keep every company.
+    "exclude_companies": (
+        r"recruit|staffing|talent|\bpeople\b|personnel|workforce|placement|"
+        r"\bhays\b|randstad|robert half|michael page|page personnel|"
+        r"hudson (?:global|recruitment|rpo)|adecco|manpower|chandler macleod|"
+        r"peoplebank|finite (?:it|recruitment)|davidson (?:recruitment|wa)|"
+        r"talent ?international|\bgreythorn\b|\blorien\b|hamilton james|"
+        r"confidential|stealth|undisclosed|^\(unknown company\)$"
+    ),
+    # Red flags: checked against the full job description once it is fetched.
+    # A match drops the listing. Empty = no description check.
+    "red_flag_terms": (
+        r"\bunpaid\b|commission[- ]only|commission based|equity[- ]only|"
+        r"volunteer (?:role|position|internship)|no salary|without pay|training fee|course fee|"
+        r"pay (?:a|the) (?:fee|deposit)|placement fee|6 days a week|six days a week|"
+        r"guaranteed (?:job|placement)|internship program fee"
+    ),
+    # Seniority filter on the title, so grad/junior queries don't pull in
+    # senior roles. Empty = keep every level.
+    "exclude_levels": (
+        r"\bsenior\b|\bsr\.?\b|\blead\b|\bprincipal\b|\bstaff\b|\bmanager\b|"
+        r"\bhead of\b|\bdirector\b|\barchitect\b|\bmid[- ]level\b|\bexperienced\b"
+    ),
     "sheets_webhook_url": "",
     "email_briefing": True,  # email top 10 picks via the Sheets webhook each run
+    # Application drafting (see applier.py). Off unless you set it up.
+    "auto_draft": False,
+    "auto_draft_limit": 10,  # how many of each morning's top picks to draft
+    "check_email": False,    # scan your inbox for application updates each run
 }
 
 CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
@@ -63,6 +95,15 @@ KEYWORD_QUERIES = _cfg["keyword_queries"]
 LOCATION = _cfg["location"]
 TECH_RE = re.compile(_cfg["include_terms"], re.I) if _cfg["include_terms"] else None
 NON_TECH_RE = re.compile(_cfg["exclude_terms"], re.I) if _cfg["exclude_terms"] else None
+
+
+def _opt_re(key):
+    return re.compile(_cfg[key], re.I) if _cfg.get(key) else None
+
+
+COMPANY_BLOCK_RE = _opt_re("exclude_companies")
+RED_FLAG_RE = _opt_re("red_flag_terms")
+LEVEL_BLOCK_RE = _opt_re("exclude_levels")
 
 # briefing/active listings are grouped by state, in this order
 STATE_ORDER = ["NSW", "VIC", "QLD", "ACT", "WA", "SA", "TAS", "NT", "Other"]
@@ -216,6 +257,8 @@ def extract_details(body):
         text = re.sub(r"</(?:p|li|div|h\d)>|<br[^>]*>", "\n", m.group(1))
         text = re.sub(r"\s*\n\s*", "\n", clean(text)).strip()
         text = re.sub(r"[ \t]+", " ", text)
+        flag = RED_FLAG_RE.search(text) if RED_FLAG_RE else None
+        details["red_flag"] = flag.group(0) if flag else ""
         if len(text) > 550:
             text = text[:550].rsplit(" ", 1)[0] + "…"
         details["description"] = text
@@ -252,6 +295,19 @@ def save_history(history):
 
 
 # ---------------------------------------------------------------- reports
+
+
+def drop_reason(job):
+    """Why a listing should be dropped, or None to keep it."""
+    if COMPANY_BLOCK_RE and COMPANY_BLOCK_RE.search(job.get("company", "")):
+        return "company"
+    if LEVEL_BLOCK_RE and LEVEL_BLOCK_RE.search(job.get("title", "")):
+        return "seniority"
+    if job.get("red_flag"):
+        return "red flag"
+    if not is_tech(job):
+        return "discipline"
+    return None
 
 
 def is_tech(job):
@@ -559,12 +615,12 @@ def top_picks(candidates, today, n=10):
         except (KeyError, ValueError):
             pass
         s += max(0, 2 - STATE_ORDER.index(state_of(j)))  # NSW +2, VIC +1
-        if j.get("seniority") == "Internship":
+        if j.get("seniority") in ("Internship", "Entry level"):
             s += 2
         title = j.get("title", "")
         if TECH_RE and TECH_RE.search(title):
             s += 2
-        if "intern" in title.lower():
+        if re.search(r"intern|graduate|\bgrad\b|junior|entry", title, re.I):
             s += 1
         return s
     return sorted(candidates, key=lambda j: (score(j), j.get("posted", "")), reverse=True)[:n]
@@ -639,7 +695,7 @@ def main():
 
     log(f"Searching {len(KEYWORD_QUERIES)} queries...")
     found = search_new_jobs(time_range)
-    found = [j for j in found if is_tech(j)]
+    found = [j for j in found if drop_reason(j) is None]
     new_jobs = []
     for j in found:
         if j["id"] not in jobs:
@@ -671,13 +727,16 @@ def main():
         log(f"  note: only checked first {EXPIRY_CHECK_MAX} of {len(active_ids)}")
     log(f"{len(expired_today)} listings expired.")
 
-    # drop anything that turned out non-tech (also self-cleans old history
-    # whenever the filter lists above are tightened)
-    dropped = [jid for jid, j in jobs.items() if not is_tech(j)]
-    for jid in dropped:
-        del jobs[jid]
-    if dropped:
-        log(f"Filtered out {len(dropped)} non-tech listings.")
+    # drop anything that turned out unwanted (also self-cleans old history
+    # whenever the filters above are tightened)
+    reasons = {}
+    for jid, j in list(jobs.items()):
+        why = drop_reason(j)
+        if why:
+            reasons[why] = reasons.get(why, 0) + 1
+            del jobs[jid]
+    if reasons:
+        log("Filtered out " + ", ".join(f"{n} ({why})" for why, n in reasons.items()) + ".")
     new_jobs = [j for j in new_jobs if j["id"] in jobs]
     expired_today = [j for j in expired_today if j["id"] in jobs]
 
@@ -691,6 +750,14 @@ def main():
     if _cfg["email_briefing"]:
         email = build_email(top_picks(new_jobs, today), len(new_jobs), active_count, today)
     push_to_sheets(jobs, email)
+    if _cfg.get("auto_draft") or _cfg.get("check_email"):
+        try:
+            import applier
+            picks = top_picks(new_jobs, today, n=int(_cfg.get("auto_draft_limit", 10)))
+            applier.after_scrape(picks if _cfg.get("auto_draft") else [],
+                                 check_email=bool(_cfg.get("check_email")))
+        except Exception as e:
+            log(f"Applier step failed: {e}")
     log(f"Done. Briefing: {briefing}")
     log(f"HTML shortlist: {HTML_PATH}")
 
